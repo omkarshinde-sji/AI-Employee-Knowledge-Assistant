@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Helix — AI Employee Knowledge Assistant
 
-## Getting Started
+Helix helps employees find company knowledge without hunting across Jira, GitHub, Google Drive, Outlook, and the internal KB. Ask a question in natural language and get a grounded answer with source links.
 
-First, run the development server:
+This hackathon build uses a seeded Northstar Technologies corpus so the demo is reliable. Supabase is the backend for Auth, Postgres, pgvector, Storage, and Edge Functions. OpenAI generates embeddings and answers.
+
+Project: [AI-Employee-Knowledge-Assistant](https://supabase.com/dashboard/project/rhhjaevwngqogtxpdoco)
+
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The app starts at [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Supabase setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Use project `rhhjaevwngqogtxpdoco`. Do not reuse an unrelated existing project.
+2. Apply [`supabase/migrations/20261228150000_init.sql`](supabase/migrations/20261228150000_init.sql) and [`supabase/migrations/20261228163000_sync_profile_metadata.sql`](supabase/migrations/20261228163000_sync_profile_metadata.sql).
+3. Copy `.env.example` to `.env.local` and fill in:
 
-## Learn More
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://rhhjaevwngqogtxpdoco.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
+SUPABASE_SECRET_KEY=
+OPENAI_API_KEY=
+```
 
-To learn more about Next.js, take a look at the following resources:
+4. Deploy Edge Functions and set the OpenAI secret:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+supabase functions deploy --remote=rhhjaevwngqogtxpdoco --use-api --yes
+supabase secrets set --env-file supabase/functions/.env --remote=rhhjaevwngqogtxpdoco --yes
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+5. Restart `npm run dev`.
+6. Add a valid `OPENAI_API_KEY`, then seed demo users, documents, and embeddings:
 
-## Deploy on Vercel
+```bash
+npm run seed
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+If local OpenAI access is unavailable, invoke the hosted `seed` function with the project secret key on the `apikey` header.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Chat and ingest run as authenticated Edge Functions (`chat`, `ingest`). The Next.js `/api/chat` and `/api/ingest` routes forward the signed-in user session.
+
+## Demo accounts
+
+Password for every account: `HelixDemo#2026`
+
+- New hire: `nina.patel@northstar.demo`
+- Staff engineer: `arjun.mehta@northstar.demo`
+- HR admin: `meera.iyer@northstar.demo`
+
+## Judge walkthrough
+
+1. Sign in as Nina and ask: “How do I get production access?”
+2. Sign in as Arjun and ask: “How does Payments API authentication work?”
+3. Ask Meera about PTO, then sign in as Nina and confirm HR-only policy stays hidden.
+4. Capture a handover note, then ask a follow-up that cites the new document.
+5. Open Insights to show questions answered, sources used, and knowledge gaps.
